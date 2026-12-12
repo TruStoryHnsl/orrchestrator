@@ -11,7 +11,7 @@ On 2026-05-14, git 2.54's automatic maintenance (`git gc --auto`) detached and r
 Install three systemd slice units and drop-ins that enforce CPU/IO/memory/task limits on background work:
 
 - **orrch.slice** — new cgroup for background tasks (CPUWeight=20, IOWeight=20, MemoryHigh=4G, MemoryMax=8G)
-- **claude-limit.slice.d/override.conf** — hardened constraints on existing slice
+- **claude-limit.slice.d/override.conf** — CPU/IO weights and task limit on the Claude Code session slice. No memory limit: a 4G/8G cap shared by all sessions forced them into swap and starved everything they launched (removed 2026-12-11, rationale in the file)
 - **user.slice.d/io-accounting.conf** — enables IO accounting inheritance for all children
 - **orrch-spawn** — wrapper script that runs detached commands inside orrch.slice
 
