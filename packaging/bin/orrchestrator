@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# orrchestrator launcher — installed to ~/.local/bin/orrchestrator
+# orrchestrator launcher — run by path; nothing is installed outside this repo
 #
 # Responsibilities:
 #   1. Resolve the repo root (follow symlink → packaging/bin/orrchestrator → repo)

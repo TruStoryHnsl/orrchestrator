@@ -7248,23 +7248,17 @@ impl App {
                     };
 
                     let goal = if self.spawn_workforce_idx > 0 {
-                        // Deterministic workflow dispatch: invoke the
-                        // `/run-workforce` slash command so the spawned session
-                        // is HANDED the selected workforce's compiled team
-                        // script and executes it mechanically — instead of a
-                        // prose request the model can (and did) ignore. The
-                        // slash command body is expanded by Claude Code at
-                        // startup, so workflow adherence no longer depends on
-                        // the model choosing to call an MCP tool. The selected
-                        // workforce drives which teams run.
-                        // (Requires `install.sh` to have registered the command
-                        // in ~/.claude/commands/ — step [3/6].)
+                        // Deterministic workflow dispatch: hand the spawned session
+                        // the `run-workforce` skill text itself, read from
+                        // orrchestrator's own library and expanded here. Nothing
+                        // is installed into ~/.claude; only sessions orrchestrator
+                        // spawns ever see this workflow.
                         let wf_name = self
                             .loaded_workforces
                             .get(self.spawn_workforce_idx - 1)
                             .map(|w| w.name.clone())
                             .unwrap_or_else(|| "general_software_development".to_string());
-                        format!("/run-workforce {wf_name} :: {raw_goal}")
+                        expand_dispatch_skill("run-workforce", &format!("{wf_name} :: {raw_goal}"))
                     } else if self.spawn_agent_idx > 0 {
                         // Agent-only path (existing behavior)
                         if let Some(profile) = self.agent_profiles.get(self.spawn_agent_idx - 1) {
@@ -9503,6 +9497,27 @@ fn scan_md_dir(dir: &Path) -> Vec<(String, PathBuf)> {
     items.sort_by(|a, b| a.0.cmp(&b.0));
     items
 }
+
+/// Expand a dispatch skill from orrchestrator's own `library/skills/` into prompt
+/// text (frontmatter stripped, `$ARGUMENTS` substituted). orrchestrator governs
+/// only the sessions it spawns, so the workflow travels in the prompt rather than
+/// as a globally registered slash command.
+fn expand_dispatch_skill(skill: &str, args: &str) -> String {
+    let path = std::path::Path::new(env!("CARGO_MANIFEST_DIR"))
+        .join("../../library/skills")
+        .join(format!("{skill}.md"));
+    match std::fs::read_to_string(&path) {
+        Ok(text) => {
+            let body = match text.strip_prefix("---\n").and_then(|rest| rest.split_once("\n---\n")) {
+                Some((_, body)) => body,
+                None => text.as_str(),
+            };
+            body.replace("$ARGUMENTS", args)
+        }
+        Err(_) => format!("Run the `{skill}` workflow. Arguments: {args}"),
+    }
+}
+
 
 /// Variant of `scan_md_dir` that filters out skills tagged `internal: true`
 /// in YAML frontmatter or matching the auto-served harness patterns

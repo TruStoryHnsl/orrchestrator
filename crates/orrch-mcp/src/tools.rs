@@ -1117,7 +1117,7 @@ fn infra_placement(server: &OrrchMcpServer, args: &Value) -> String {
     let topo_path = match find_topology_path(server) {
         Some(p) => p,
         None => {
-            return "Error: could not locate infra/topology.toml (single source of truth).".into();
+            return "Error: could not locate infra/topology.toml.".into();
         }
     };
     let content = match std::fs::read_to_string(&topo_path) {
