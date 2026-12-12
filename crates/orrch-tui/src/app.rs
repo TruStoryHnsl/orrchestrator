@@ -7258,7 +7258,14 @@ impl App {
                             .get(self.spawn_workforce_idx - 1)
                             .map(|w| w.name.clone())
                             .unwrap_or_else(|| "general_software_development".to_string());
-                        expand_dispatch_skill("run-workforce", &format!("{wf_name} :: {raw_goal}"))
+                        if self.spawn_host_idx == 0 {
+                            expand_dispatch_skill("run-workforce", &format!("{wf_name} :: {raw_goal}"))
+                        } else {
+                            // Remote spawns pass the goal through a second shell
+                            // layer (agent/orrch-agent.sh) that does not quote it.
+                            // Never send multi-line skill text down that path.
+                            format!("Run the {wf_name} workforce for this goal: {raw_goal}")
+                        }
                     } else if self.spawn_agent_idx > 0 {
                         // Agent-only path (existing behavior)
                         if let Some(profile) = self.agent_profiles.get(self.spawn_agent_idx - 1) {
