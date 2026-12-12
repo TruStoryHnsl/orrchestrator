@@ -217,7 +217,7 @@ mod tests {
     ///
     /// Requires:
     /// - Linux host
-    /// - W1-A deploy already run (`admin/claude-process-isolation/deploy.sh`)
+    /// - nothing: the slice is created ad hoc by systemd-run (the global installer was removed 2026-12-11)
     ///   so `orrch.slice` exists in the user manager.
     /// - `systemd-run --user` usable.
     ///
