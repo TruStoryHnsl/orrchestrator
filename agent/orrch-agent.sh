@@ -118,9 +118,21 @@ cmd_spawn() {
     goal="$3"
     shift 3
     # Every value below is re-parsed by a second shell (tmux / screen / sh -c),
-    # so each is single-quoted with embedded quotes escaped. $backend is the
-    # one exception: it is a command name from orrchestrator's own config and
-    # may legitimately carry arguments.
+    # so each is single-quoted with embedded quotes escaped. Backend arguments
+    # travel in the flags list, never inside $backend.
+    # project is one directory name under PROJECTS_DIR; backend is one command word.
+    case "$project" in
+        ""|.|..|-*|*[!A-Za-z0-9._-]*)
+            echo "ERROR: invalid project name" >&2
+            exit 1
+            ;;
+    esac
+    case "$backend" in
+        ""|-*|*[!A-Za-z0-9._/-]*)
+            echo "ERROR: invalid backend command" >&2
+            exit 1
+            ;;
+    esac
     flags=""
     for f in "$@"; do
         flags="$flags $(sq "$f")"
@@ -136,15 +148,19 @@ cmd_spawn() {
     fi
 
     # Build the full command
-    run_cmd="$backend$flags $goal_q"
+    run_cmd="$(sq "$backend")$flags $goal_q"
     full_cmd="cd $(sq "$project_dir") && $run_cmd"
 
     case "$MUX" in
         tmux)
-            # Try to create new session, or send keys to existing one
+            # Refuse a duplicate, as the screen branch does. The command is run
+            # by POSIX sh, never typed into whatever shell an existing session has.
+            if tmux has-session -t "=$session_name" 2>/dev/null; then
+                echo "ERROR: session '${session_name}' already exists on this host — refusing to create duplicate" >&2
+                exit 2
+            fi
             tmux new-session -d -s "$session_name" -c "$project_dir" \
-                "$run_cmd" 2>/dev/null || \
-            tmux send-keys -t "$session_name" "$run_cmd" Enter
+                sh -c "$run_cmd"
             ;;
         screen)
             # Refuse to create a duplicate session. `screen -dmS <name>`
