@@ -128,8 +128,9 @@ cmd_spawn() {
             ;;
     esac
     case "$backend" in
-        ""|-*|*[!A-Za-z0-9._/-]*)
-            echo "ERROR: invalid backend command" >&2
+        claude|codex|gemini|crush|opencode|pi) ;;
+        *)
+            echo "ERROR: unsupported backend" >&2
             exit 1
             ;;
     esac
