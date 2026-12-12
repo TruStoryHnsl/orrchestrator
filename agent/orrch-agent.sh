@@ -105,12 +105,27 @@ cmd_discover() {
 
 # ─── Session spawning ────────────────────────────────────────────────
 
+# Single-quote a value for re-parsing by a shell: ' becomes '\''
+sq() {
+    printf "'"
+    printf '%s' "$1" | sed "s/'/'\\\\''/g"
+    printf "'"
+}
+
 cmd_spawn() {
     project="$1"
     backend="$2"
     goal="$3"
     shift 3
-    flags="$*"
+    # Every value below is re-parsed by a second shell (tmux / screen / sh -c),
+    # so each is single-quoted with embedded quotes escaped. $backend is the
+    # one exception: it is a command name from orrchestrator's own config and
+    # may legitimately carry arguments.
+    flags=""
+    for f in "$@"; do
+        flags="$flags $(sq "$f")"
+    done
+    goal_q="$(sq "$goal")"
 
     session_name="${ORRCH_PREFIX}${project}"
     project_dir="${PROJECTS_DIR}/${project}"
@@ -121,14 +136,15 @@ cmd_spawn() {
     fi
 
     # Build the full command
-    full_cmd="cd '$project_dir' && $backend $flags '$goal'"
+    run_cmd="$backend$flags $goal_q"
+    full_cmd="cd $(sq "$project_dir") && $run_cmd"
 
     case "$MUX" in
         tmux)
             # Try to create new session, or send keys to existing one
             tmux new-session -d -s "$session_name" -c "$project_dir" \
-                "$backend $flags '$goal'" 2>/dev/null || \
-            tmux send-keys -t "$session_name" "$backend $flags '$goal'" Enter
+                "$run_cmd" 2>/dev/null || \
+            tmux send-keys -t "$session_name" "$run_cmd" Enter
             ;;
         screen)
             # Refuse to create a duplicate session. `screen -dmS <name>`
