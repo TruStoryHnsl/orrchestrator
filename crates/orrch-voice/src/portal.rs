@@ -22,12 +22,16 @@ fn pi_bin() -> String {
     std::env::var("ORRCH_PI_BIN").unwrap_or_else(|_| "pi".into())
 }
 
-/// Path to the orrch MCP server binary. Override with
-/// `ORRCH_MCP_BIN`; the default is where install.sh puts it.
+/// Path to the orrch MCP server binary. Override with `ORRCH_MCP_BIN`; the
+/// default is the binary built beside this executable (same target directory).
+/// Nothing is installed outside the repo.
 fn orrch_mcp_bin() -> String {
     std::env::var("ORRCH_MCP_BIN").unwrap_or_else(|_| {
-        let home = std::env::var("HOME").unwrap_or_else(|_| ".".into());
-        format!("{home}/.local/bin/orrch-mcp-server")
+        std::env::current_exe()
+            .ok()
+            .and_then(|exe| exe.parent().map(|dir| dir.join("orrch-mcp-server")))
+            .map(|p| p.to_string_lossy().into_owned())
+            .unwrap_or_else(|| "orrch-mcp-server".into())
     })
 }
 
